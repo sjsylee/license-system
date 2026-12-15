@@ -9,7 +9,7 @@
 ```
 로컬 개발                          프로덕션 (Azure VM)
 ─────────────────────────          ──────────────────────────────────
-Next.js   localhost:3000           Vercel  ← push to main
+Next.js   localhost:3000           Workers Static Assets  ← push to main
 FastAPI   localhost:8001      →    Cloudflare Tunnel
 MariaDB   localhost:3307 (Docker)      → Nginx → FastAPI (Docker)
                                            → MariaDB (Docker)
@@ -44,6 +44,8 @@ REFRESH_TOKEN_EXPIRE_DAYS=7
 ```
 
 ### 3. 프론트엔드 세팅
+
+Wrangler 실행에는 Node.js 22.19 이상이 필요합니다.
 
 ```bash
 cd frontend
@@ -112,7 +114,7 @@ git push origin feature/works-page
 # → CI 실패 시: 로컬에서 수정 → git push → CI 재실행
 
 # 6. CI 통과 확인 후 main으로 머지
-# → frontend/** 포함: Vercel 자동 빌드/배포
+# → frontend/** 포함: Workers 정적 빌드/배포
 # → backend/**  포함: ghcr.io push → Azure VM 자동 배포
 ```
 
@@ -215,7 +217,7 @@ GitHub Actions 워크플로우는 **변경된 파일 경로**를 감지해 필�
 
 | 파일 | 언제 실행 | 하는 일 |
 |------|-----------|---------|
-| `frontend-ci.yml` | `frontend/**` 변경 시 모든 브랜치/PR | `npm run build` — 빌드 오류 조기 발견 |
+| `frontend-ci.yml` | 프론트 또는 해당 워크플로우 변경 시 push/PR, 수동 실행 | 린트, 정적 빌드, 라우팅 검사 후 main에서만 Workers 배포 |
 | `backend-ci.yml` | `backend/**` 변경 시 모든 브랜치/PR | Docker 빌드 검증 — 의존성/문법 오류 발견 |
 | `backend-deploy.yml` | `backend/**` 변경이 **main**에 push될 때만 | ghcr.io push → Azure VM SSH 배포 |
 
@@ -235,7 +237,7 @@ GitHub Actions 워크플로우는 **변경된 파일 경로**를 감지해 필�
       CI 실패 시 코드 수정 후 다시 push → CI 재실행
 
 ③ CI 통과 후 main으로 머지
-   └─ frontend/** 포함 → Vercel 자동 빌드/배포
+   └─ frontend/** 포함 → frontend-ci.yml 검증 후 Workers 자동 배포
       backend/**  포함 → backend-deploy.yml 실행
                            → ghcr.io에 Docker 이미지 push
                            → Azure VM SSH 접속 → 무중단 재배포
@@ -258,7 +260,7 @@ GitHub repo → Settings → Branches → Branch protection rules → main:
 | 둘 다 수정 | ✅ | ✅ | ✅ (머지 후) | ✅ (머지 후) |
 
 > **핵심:** CI는 "이 코드가 빌드되는가"를 검증하고, CD는 "검증된 코드를 서버에 올린다".
-> 프론트 CI가 실패하면 Vercel에 망가진 코드가 올라가는 걸 PR 단계에서 막을 수 있습니다.
+> 프론트 검증에 실패하면 Workers 배포 단계를 실행하지 않습니다.
 
 ---
 
@@ -293,15 +295,14 @@ NEXT_PUBLIC_API_URL=http://localhost:8001
 |------|------|
 | `NEXT_PUBLIC_API_URL` | 프론트가 API를 호출할 백엔드 주소. `NEXT_PUBLIC_` 접두사가 붙어야 브라우저에서도 접근 가능 |
 
-### 프로덕션 — Vercel 환경변수
+### 프로덕션 — 프론트엔드 빌드 변수
 
-Vercel Dashboard → 프로젝트 → **Settings** → **Environment Variables**:
+`frontend-ci.yml`의 빌드 단계에서 지정합니다. 정적 파일에 포함되므로 공개 가능한 값만 사용합니다.
 
 | 변수 | 값 | 설명 |
 |------|-----|------|
 | `NEXT_PUBLIC_API_URL` | `https://api.yjcode.org` | 프론트가 호출할 백엔드 주소 |
-
-> Vercel은 GitHub push 시 자동으로 이 값을 주입해 빌드합니다.
+| `NEXT_PUBLIC_GITHUB_OWNER` | `sjsylee` | 프로그램별 GitHub Release 링크 소유자 |
 
 ### 프로덕션 — Azure VM의 `/opt/license-system/.env`
 
@@ -333,6 +334,9 @@ GitHub Actions가 배포 시 사용하는 값들. repo → Settings → Secrets�
 | `VPS_USER` | SSH 접속 유저명 (`azureuser`) |
 | `VPS_SSH_KEY` | SSH 개인키 전체 (`-----BEGIN...` 포함). VM에 비밀번호 없이 접속하기 위해 사용 |
 | `GHCR_PAT` | GitHub Personal Access Token (`read:packages` 권한). VPS에서 ghcr.io 이미지를 pull할 때 사용 |
+| `CLOUDFLARE_API_TOKEN` | GitHub Actions 저장소 시크릿. 배포 계정과 `yjcode.org`로 범위를 제한한 Workers 배포용 API 토큰 |
+
+Cloudflare 계정 ID는 Actions 저장소 변수 `CLOUDFLARE_ACCOUNT_ID`로 등록합니다.
 
 > **SECRET_KEY 생성 방법:**
 > ```bash
@@ -360,8 +364,23 @@ git push origin main
 
 ### 프론트엔드 (자동)
 
-push하면 Vercel이 자동 빌드/배포합니다.
-별도 작업 없음.
+프론트 변경을 `main`에 병합하거나 Actions의 Frontend CI를 `main`에서 수동 실행합니다.
+`frontend/wrangler.jsonc`의 `licenseos-admin` Worker가 `app.yjcode.org`의 정적 파일을 제공합니다.
+최초 연결 시 기존 호스팅의 CNAME과 충돌할 수 있습니다. 기존 값을 기록하고 해당 호스트만 전환합니다.
+`api.yjcode.org`는 기존 Tunnel을 유지합니다.
+
+로컬에서 재현할 때는 `frontend/`에서 다음을 실행합니다.
+
+```bash
+npm ci
+NEXT_PUBLIC_API_URL=https://api.yjcode.org NEXT_PUBLIC_GITHUB_OWNER=sjsylee npm run build
+npm run check:routes
+npm run start
+```
+
+검증 후 긴급 수동 배포가 필요할 때만 같은 빌드로 `npm run deploy`를 실행합니다.
+배포 후 `/login`, 기존 링크 `/admin/programs/123`의 리다이렉트, 로그인 후 새로고침을 확인합니다.
+이전 정상 버전이 있으면 Cloudflare의 해당 Worker에서 Deployments → Rollback으로 되돌립니다.
 
 ### DB 스키마 변경이 포함된 경우 (수동)
 

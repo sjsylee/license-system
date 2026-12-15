@@ -8,11 +8,14 @@ import {
   App, Button, Card, Col, Form, Input, Modal, Popconfirm,
   Radio, Row, Select, Space, Tag, Tooltip, Typography, theme,
 } from "antd";
+import dynamic from "next/dynamic";
 import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import EmptyLottie from "@/components/EmptyLottie";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
 import { programApi, type MetaValueType, type Program } from "@/lib/api";
+
+const ProgramDetail = dynamic(() => import("./ProgramDetail"));
 
 const { Title, Text } = Typography;
 
@@ -38,6 +41,23 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function ProgramsPage() {
+  return (
+    <Suspense>
+      <ProgramRoute />
+    </Suspense>
+  );
+}
+
+function ProgramRoute() {
+  const id = useSearchParams().get("id");
+  const programId = Number(id);
+  if (id && /^[1-9]\d*$/.test(id) && Number.isSafeInteger(programId)) {
+    return <ProgramDetail key={programId} programId={programId} />;
+  }
+  return <ProgramList />;
+}
+
+function ProgramList() {
   const router = useRouter();
   const { token } = theme.useToken();
   const { message } = App.useApp();
@@ -327,7 +347,7 @@ export default function ProgramsPage() {
                         type="text"
                         icon={<RightOutlined style={{ fontSize: 18 }} />}
                         style={{ height: 44 }}
-                        onClick={() => router.push(`/admin/programs/${p.id}`)}
+                        onClick={() => router.push(`/admin/programs?id=${p.id}`)}
                       />
                     </Tooltip>,
                     ...(githubUrl
@@ -363,7 +383,7 @@ export default function ProgramsPage() {
                 >
                   <div
                     style={{ cursor: "pointer" }}
-                    onClick={() => router.push(`/admin/programs/${p.id}`)}
+                    onClick={() => router.push(`/admin/programs?id=${p.id}`)}
                   >
                     <div style={{ marginBottom: 12 }}>
                       <Text strong style={{ fontSize: 17 }}>

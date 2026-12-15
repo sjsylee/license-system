@@ -12,7 +12,7 @@ import {
 } from "antd";
 import type { TableProps } from "antd";
 import dayjs from "dayjs";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import EmptyLottie from "@/components/EmptyLottie";
 import type { License } from "@/lib/api";
@@ -94,12 +94,10 @@ function RemainingDays({ expiresAt }: { expiresAt: string | null }) {
   );
 }
 
-export default function ProgramDetailPage() {
-  const { id } = useParams<{ id: string }>();
+export default function ProgramDetail({ programId }: { programId: number }) {
   const router = useRouter();
   const { token } = theme.useToken();
   const { message } = App.useApp();
-  const programId = Number(id);
   const {
     program,
     loading,

@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
-    "start": "next start",
+    "start": "wrangler dev --local",
+    "check:routes": "node scripts/check-routes.mjs",
+    "deploy": "wrangler deploy",
     "lint": "eslint"
   },
   "dependencies": {
@@ -27,6 +29,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "4.173.1"
   }
 }

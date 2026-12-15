@@ -263,9 +263,7 @@ export default function DashboardPage() {
                 <Col xs={24} sm={12} lg={8} key={program.id}>
                   <Card
                     hoverable
-                    onClick={() =>
-                      (window.location.href = `/admin/programs/${program.id}`)
-                    }
+                    onClick={() => router.push(`/admin/programs?id=${program.id}`)}
                     className="glass-card"
                     style={{ cursor: "pointer" }}
                   >
