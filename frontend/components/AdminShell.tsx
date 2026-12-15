@@ -15,6 +15,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import ThemeToggle from "./ThemeToggle";
 import { logout } from "@/lib/auth";
+import { navigateToPrograms, PROGRAMS_PATH } from "@/lib/program-navigation";
 
 const { Header, Sider, Content } = Layout;
 
@@ -25,7 +26,7 @@ type NavItem =
 
 const NAV_ITEMS: NavItem[] = [
   { type: "item", key: "/admin", icon: <AppstoreOutlined />, label: "대시보드" },
-  { type: "item", key: "/admin/programs", icon: <KeyOutlined />, label: "프로그램 관리" },
+  { type: "item", key: PROGRAMS_PATH, icon: <KeyOutlined />, label: "프로그램 관리" },
   {
     type: "group",
     icon: <ToolOutlined />,
@@ -117,7 +118,11 @@ function NavMenu({
           const btn = (
             <NavBtn
               icon={item.icon} label={item.label} active={active} collapsed={collapsed}
-              onClick={() => { router.push(item.key); onNavigate?.(); }}
+              onClick={() => {
+                if (item.key === PROGRAMS_PATH) navigateToPrograms();
+                else router.push(item.key);
+                onNavigate?.();
+              }}
             />
           );
           return collapsed ? (

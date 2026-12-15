@@ -10,10 +10,11 @@ import {
 } from "antd";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import EmptyLottie from "@/components/EmptyLottie";
 import { programApi, type MetaValueType, type Program } from "@/lib/api";
+import { navigateToPrograms } from "@/lib/program-navigation";
 
 const ProgramDetail = dynamic(() => import("./ProgramDetail"));
 
@@ -58,7 +59,6 @@ function ProgramRoute() {
 }
 
 function ProgramList() {
-  const router = useRouter();
   const { token } = theme.useToken();
   const { message } = App.useApp();
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -347,7 +347,7 @@ function ProgramList() {
                         type="text"
                         icon={<RightOutlined style={{ fontSize: 18 }} />}
                         style={{ height: 44 }}
-                        onClick={() => router.push(`/admin/programs?id=${p.id}`)}
+                        onClick={() => navigateToPrograms(p.id)}
                       />
                     </Tooltip>,
                     ...(githubUrl
@@ -383,7 +383,7 @@ function ProgramList() {
                 >
                   <div
                     style={{ cursor: "pointer" }}
-                    onClick={() => router.push(`/admin/programs?id=${p.id}`)}
+                    onClick={() => navigateToPrograms(p.id)}
                   >
                     <div style={{ marginBottom: 12 }}>
                       <Text strong style={{ fontSize: 17 }}>

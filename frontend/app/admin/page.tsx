@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Badge, Card, Col, Row, Tag, Typography, theme } from "antd";
 import { useEffect, useState } from "react";
 import { loadAdminDashboardReadModel, type AdminDashboardReadModel } from "@/lib/admin-dashboard";
+import { navigateToPrograms } from "@/lib/program-navigation";
 import { formatKST } from "@/lib/utils";
 
 const { Title, Text } = Typography;
@@ -263,7 +264,7 @@ export default function DashboardPage() {
                 <Col xs={24} sm={12} lg={8} key={program.id}>
                   <Card
                     hoverable
-                    onClick={() => router.push(`/admin/programs?id=${program.id}`)}
+                    onClick={() => navigateToPrograms(program.id)}
                     className="glass-card"
                     style={{ cursor: "pointer" }}
                   >
