@@ -36,7 +36,7 @@ There is currently **no test framework configured** for either frontend or backe
 Desktop Client ──→ POST /v1/validate (public, always HTTP 200)
 Admin Console  ──→ Authenticated REST API (Bearer token)
                         ↓
-              Next.js (Vercel)  ←→  FastAPI + Uvicorn
+              Next.js (Workers Static Assets)  ←→  FastAPI + Uvicorn
                                          ↓
                                     MariaDB 11
                         ↓
@@ -86,7 +86,7 @@ Admin Console  ──→ Authenticated REST API (Bearer token)
 
 ## Deployment
 
-- **Frontend**: Vercel (auto-deploy on push to `main`)
+- **Frontend**: Cloudflare Workers Static Assets (frontend-ci.yml deploys frontend changes on `main` after `npm run check:routes`)
 - **Backend**: GitHub Actions builds Docker image → pushes to `ghcr.io` → SSH deploys to VPS via `docker compose pull && up -d --no-deps backend`
 - **Infrastructure**: Cloudflare Tunnel handles HTTPS; Nginx sits in front of FastAPI for rate-limiting and security headers
 - CI uses **path-based filtering**: frontend changes only trigger frontend CI, backend changes only trigger backend CI/CD

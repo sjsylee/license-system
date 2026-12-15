@@ -104,7 +104,7 @@ Electron 기반 데스크톱 앱을 배포하는 소프트웨어 벤더를 위�
 | Framework | Next.js 16 (App Router) |
 | Language | TypeScript |
 | UI | Ant Design 6 + Tailwind CSS 4 |
-| Hosting | Vercel |
+| Hosting | Cloudflare Workers Static Assets |
 
 ### Infrastructure
 | | |
@@ -126,7 +126,7 @@ graph TB
     end
 
     subgraph Hosting["Hosting"]
-        PAGES["Vercel\n(Next.js)"]
+        PAGES["Cloudflare Workers Static Assets\n(Next.js export)"]
         TUNNEL["Cloudflare Tunnel\n(HTTPS)"]
     end
 
@@ -305,11 +305,11 @@ GitHub Actions의 경로 기반 필터링으로 변경된 파일에 해당하는
 
 | Workflow | Trigger | Action |
 |----------|---------|--------|
-| `frontend-ci.yml` | `frontend/**` push/PR on any branch | `npm run build` — catch build errors early |
+| `frontend-ci.yml` | Frontend changes on push/PR, manual runs | Lint, static build, Worker route checks. Deploy from `main` only. |
 | `backend-ci.yml` | `backend/**` push/PR on any branch | Docker build (no push) — catch Dockerfile/dependency errors |
 | `backend-deploy.yml` | `backend/**` push to `main` only | Build → push to ghcr.io → SSH into VPS → `docker compose pull & up` |
 
-프론트엔드 배포는 `main`에 푸시할 때마다 **Vercel**이 자동으로 처리합니다. / *Frontend deployment is handled automatically by Vercel on every push to `main`.*
+프론트엔드 변경을 `main`에 병합하면 GitHub Actions가 정적 빌드를 검증하고 Cloudflare Workers에 배포합니다. [배포 설정과 검증 방법](DEV.md#프론트엔드-자동)을 참고하세요.
 
 ---
 
@@ -318,7 +318,7 @@ GitHub Actions의 경로 기반 필터링으로 변경된 파일에 해당하는
 ### Prerequisites
 - Docker
 - Python 3.13
-- Node.js 20
+- Node.js 22.19+ (22 LTS)
 
 ### Setup
 
@@ -358,7 +358,7 @@ npm run dev
 환경변수 전체 목록과 설명은 [`.env.example`](.env.example)을 참고하세요.
 See [`.env.example`](.env.example) for the full list of required environment variables.
 
-> ⚠️ **Never commit secrets to git.** Production secrets are managed via VPS `.env` file and Vercel project settings.
+> ⚠️ **Never commit secrets to git.** Production secrets are managed via the VPS `.env` file and GitHub Actions secrets.
 
 ---
 
@@ -405,13 +405,13 @@ See [`.env.example`](.env.example) for the full list of required environment var
 
 GitHub Actions의 `paths` 필터로 프론트엔드/백엔드 변경을 각각 감지하도록 설정했는데, Branch Protection Rules에서 두 체크를 모두 Required로 설정하면 문제가 생겼습니다. 프론트엔드만 수정한 PR에서는 백엔드 CI가 아예 실행되지 않아 `Docker Build Check`가 "Waiting for status" 상태로 계속 남아 머지 자체가 불가능해졌습니다.
 
-결론적으로 Required 체크는 항상 실행되는 것만 지정해야 한다는 점을 확인했습니다. 현재는 Vercel 배포 체크만 Required로 두고, GitHub Actions CI는 PR 페이지에서 결과를 확인한 후 직접 판단해서 머지하는 방식으로 운영합니다.
+Required 체크는 항상 실행되는 것만 지정해야 합니다. 경로별로 실행되는 GitHub Actions CI는 PR 페이지에서 결과를 확인한 후 머지합니다.
 
-### 5. Cloudflare Pages → Vercel 마이그레이션
+### 5. Cloudflare Pages → Vercel → Workers Static Assets
 
 초기에 프론트엔드 배포를 Cloudflare Pages로 설정했으나 배포 후 404가 발생했습니다. 원인은 이 프로젝트가 SSR 모드(`output: 'export'` 없음)인데, Cloudflare Pages는 Next.js SSR을 기본 지원하지 않고 `@cloudflare/next-on-pages` 추가 설정이 필요하기 때문이었습니다.
 
-특히 `/admin/programs/[id]` 같은 동적 라우트는 DB에서 런타임에 ID를 가져오는 구조라 Static Export로 전환하는 것도 불가능했습니다. Vercel은 Next.js를 만든 팀이 운영하는 플랫폼이라 추가 설정 없이 즉시 동작했고, GitHub 연동 자동 배포도 동일하게 지원해 마이그레이션 비용이 거의 없었습니다.
+당시에는 빌드 후 생성되는 프로그램의 `/admin/programs/[id]` 경로를 지원하기 위해 Vercel을 사용했습니다. 이후 같은 팀의 CDN 요청 한도 초과로 관리자 웹까지 정지되어 Workers Static Assets로 옮겼습니다. 이제 정적 페이지 `/admin/programs?id=123`에서 브라우저가 API로 데이터를 조회합니다. 기존 숫자 ID 링크는 Worker가 새 주소로 리다이렉트합니다.
 
 ### 6. Cloudflare Tunnel 커넥터 중복으로 인한 502
 

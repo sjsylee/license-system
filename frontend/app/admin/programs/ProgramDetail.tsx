@@ -12,7 +12,6 @@ import {
 } from "antd";
 import type { TableProps } from "antd";
 import dayjs from "dayjs";
-import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import EmptyLottie from "@/components/EmptyLottie";
 import type { License } from "@/lib/api";
@@ -25,6 +24,7 @@ import {
   type FilterKey,
   useProgramLicenseWorkspace,
 } from "@/lib/program-license-workspace";
+import { navigateToPrograms } from "@/lib/program-navigation";
 import { formatKST } from "@/lib/utils";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001";
@@ -94,12 +94,9 @@ function RemainingDays({ expiresAt }: { expiresAt: string | null }) {
   );
 }
 
-export default function ProgramDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  const router = useRouter();
+export default function ProgramDetail({ programId }: { programId: number }) {
   const { token } = theme.useToken();
   const { message } = App.useApp();
-  const programId = Number(id);
   const {
     program,
     loading,
@@ -393,7 +390,7 @@ export default function ProgramDetailPage() {
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
-          onClick={() => router.push("/admin/programs")}
+          onClick={() => navigateToPrograms()}
           style={{ padding: "0 4px", marginBottom: 12, color: token.colorTextSecondary }}
         >
           프로그램 목록

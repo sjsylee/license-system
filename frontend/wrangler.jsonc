@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "licenseos-admin",
+  "main": "worker.js",
+  "workers_dev": false,
+  "preview_urls": false,
+  // app.yjcode.org is bound in the dashboard. CI has no zone permissions.
+  "compatibility_date": "2026-12-01",
+  // Let legacy program links reach the redirect before the static 404 page.
+  "compatibility_flags": ["assets_navigation_has_no_effect"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}

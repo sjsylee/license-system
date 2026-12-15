@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "export",
   reactCompiler: true,
   turbopack: {
     root: process.cwd(),
@@ -9,14 +10,7 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["antd", "@ant-design/icons"],
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: "http",
-        hostname: "localhost",
-        port: "8001",
-        pathname: "/uploads/**",
-      },
-    ],
+    unoptimized: true,
   },
 };
 
