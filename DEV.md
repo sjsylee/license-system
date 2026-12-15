@@ -334,7 +334,7 @@ GitHub Actions가 배포 시 사용하는 값들. repo → Settings → Secrets�
 | `VPS_USER` | SSH 접속 유저명 (`azureuser`) |
 | `VPS_SSH_KEY` | SSH 개인키 전체 (`-----BEGIN...` 포함). VM에 비밀번호 없이 접속하기 위해 사용 |
 | `GHCR_PAT` | GitHub Personal Access Token (`read:packages` 권한). VPS에서 ghcr.io 이미지를 pull할 때 사용 |
-| `CLOUDFLARE_API_TOKEN` | GitHub Actions 저장소 시크릿. 배포 계정과 `yjcode.org`로 범위를 제한한 Workers 배포용 API 토큰 |
+| `CLOUDFLARE_API_TOKEN` | GitHub Actions 저장소 시크릿. Specified Workers에서 `licenseos-admin`에만 Editor 권한을 지정한 계정 API 토큰 |
 
 Cloudflare 계정 ID는 Actions 저장소 변수 `CLOUDFLARE_ACCOUNT_ID`로 등록합니다.
 
@@ -366,7 +366,8 @@ git push origin main
 
 프론트 변경을 `main`에 병합하거나 Actions의 Frontend CI를 `main`에서 수동 실행합니다.
 `frontend/wrangler.jsonc`의 `licenseos-admin` Worker가 `app.yjcode.org`의 정적 파일을 제공합니다.
-최초 연결 시 기존 호스팅의 CNAME과 충돌할 수 있습니다. 기존 값을 기록하고 해당 호스트만 전환합니다.
+도메인은 Cloudflare 대시보드에서 해당 Worker의 Settings → Domains & Routes → Custom Domain으로 별도 관리합니다.
+CI 토큰에는 DNS 편집 권한을 주지 않습니다. 토큰 만료 전에 같은 권한으로 교체합니다.
 `api.yjcode.org`는 기존 Tunnel을 유지합니다.
 
 로컬에서 재현할 때는 `frontend/`에서 다음을 실행합니다.
